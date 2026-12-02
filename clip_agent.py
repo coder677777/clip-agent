@@ -1175,26 +1175,48 @@ def detect_facecam(video: Path, W: int, H: int, mode: str = "auto", memory: Path
         x = 0 if mode[1] == "l" else W - cw
         y = 0 if mode[0] == "t" else H - ch
         return fit(x + cw / 2, y + ch / 2, cw), "face cam corner chosen in settings"
-    remembered = None
+    # memory: every spot where a steady face was found in this video, with how many clips found it there.
+    # The cam is the spot found most often; a single odd find (a cutscene face sitting still) can't take over.
+    spots: list[dict] = []
     if memory:
         try:
             saved = json.loads(memory.read_text(encoding="utf-8"))
-            if saved.get("size") == [W, H] and len(saved.get("box") or []) == 4:
-                remembered = tuple(int(v) for v in saved["box"])
+            if saved.get("size") == [W, H]:
+                if isinstance(saved.get("spots"), list):
+                    spots = [{"box": [int(v) for v in sp["box"]], "n": int(sp["n"])} for sp in saved["spots"]
+                             if len(sp.get("box") or []) == 4]
+                elif len(saved.get("box") or []) == 4:  # older single-spot memory: counts as one find
+                    spots = [{"box": [int(v) for v in saved["box"]], "n": 1}]
+        except Exception:
+            spots = []
+
+    def inside(box, cx, cy, pad=0.25):
+        bx, by, bw, bh = box
+        return bx - bw * pad <= cx <= bx + bw * (1 + pad) and by - bh * pad <= cy <= by + bh * (1 + pad)
+
+    def vote(box):
+        if not memory or not box:
+            return
+        cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
+        for sp in spots:
+            if inside(sp["box"], cx, cy):
+                sp["n"] += 1
+                break
+        else:
+            spots.append({"box": [int(v) for v in box], "n": 1})
+        try:
+            memory.write_text(json.dumps({"size": [W, H], "spots": spots}), encoding="utf-8")
         except Exception:
             pass
 
-    def remember(box):
-        if memory and box:
-            try:
-                memory.write_text(json.dumps({"size": [W, H], "box": list(box)}), encoding="utf-8")
-            except Exception:
-                pass
-        return box
+    ranked = sorted(spots, key=lambda sp: -sp["n"])
+    known = None
+    if ranked and ranked[0]["n"] >= 2 and (len(ranked) == 1 or ranked[0]["n"] > ranked[1]["n"]):
+        known = tuple(ranked[0]["box"])
 
     def fallback(why):
-        if remembered:
-            return remembered, f"{why}, so I used the face cam spot found in your other clips of this video"
+        if known:
+            return known, f"{why}, so I used the face cam spot found in your other clips of this video"
         return None, why
 
     try:
@@ -1237,23 +1259,28 @@ def detect_facecam(video: Path, W: int, H: int, mode: str = "auto", memory: Path
             c["boxes"].append((x, y, w, h))
     need = max(2, math.ceil(len(frames) * 0.3))
     steady = [c for c in clusters if len(c["frames"]) >= need]
-    if remembered:
-        # A streamer's cam stays in one place for the whole video. Once its spot is known, a face anywhere
-        # else is a cutscene face (someone sitting still, a photo on a phone), not the cam.
-        rx, ry, rw, rh = remembered
-        at_spot = [c for c in clusters if rx - rw * 0.25 <= c["cx"] / c["n"] <= rx + rw * 1.25
-                   and ry - rh * 0.25 <= c["cy"] / c["n"] <= ry + rh * 1.25]
+    found = None
+    if steady:
+        best = max(steady, key=lambda c: (len(c["frames"]), -c["w"] / c["n"]))
+        boxes = sorted(best["boxes"], key=lambda b: b[2])
+        x, y, w, h = boxes[len(boxes) // 2]
+        if w <= 0.2 * W:  # bigger means the face fills the frame: camera-only footage, not gameplay + cam
+            found = fit(x + w / 2, y + h * 1.05, w * 4.2)
+    if known:
+        # The streamer's cam stays in one place for the whole video. A face anywhere else is a cutscene
+        # face, so with no face at the known spot this part gets the meme style.
+        at_spot = any(inside(known, c["cx"] / c["n"], c["cy"] / c["n"]) for c in clusters)
+        if found and inside(known, found[0] + found[2] / 2, found[1] + found[3] / 2):
+            vote(found)
         if at_spot:
-            return remembered, "face cam (same spot as your other clips of this video)"
+            return known, "face cam (same spot as your other clips of this video)"
         return None, "no face cam in this part of the stream"
-    if not steady:
-        return None, "no face cam in this part of the stream"
-    best = max(steady, key=lambda c: (len(c["frames"]), -c["w"] / c["n"]))
-    boxes = sorted(best["boxes"], key=lambda b: b[2])
-    x, y, w, h = boxes[len(boxes) // 2]
-    if w > 0.2 * W:  # the face fills the frame: this is a camera-only video, not gameplay + face cam
+    if found:
+        vote(found)
+        return found, "face cam found automatically"
+    if steady:
         return None, "this looks like camera-only footage (no gameplay)"
-    return remember(fit(x + w / 2, y + h * 1.05, w * 4.2)), "face cam found automatically"
+    return None, "no face cam in this part of the stream"
 
 
 def layout_filter(layout: str, crop_x: float = 0.5) -> str:
