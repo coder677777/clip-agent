@@ -1237,26 +1237,22 @@ def detect_facecam(video: Path, W: int, H: int, mode: str = "auto", memory: Path
             c["boxes"].append((x, y, w, h))
     need = max(2, math.ceil(len(frames) * 0.3))
     steady = [c for c in clusters if len(c["frames"]) >= need]
+    if remembered:
+        # A streamer's cam stays in one place for the whole video. Once its spot is known, a face anywhere
+        # else is a cutscene face (someone sitting still, a photo on a phone), not the cam.
+        rx, ry, rw, rh = remembered
+        at_spot = [c for c in clusters if rx - rw * 0.25 <= c["cx"] / c["n"] <= rx + rw * 1.25
+                   and ry - rh * 0.25 <= c["cy"] / c["n"] <= ry + rh * 1.25]
+        if at_spot:
+            return remembered, "face cam (same spot as your other clips of this video)"
+        return None, "no face cam in this part of the stream"
     if not steady:
-        # Reuse the saved spot only if a face was seen there at least once. If none was, the stream is
-        # probably showing a fullscreen cutscene with no cam, and the meme style looks better than a
-        # crop of the cutscene.
-        if remembered:
-            rx, ry, rw, rh = remembered
-            seen = any(rx - rw * 0.25 <= c["cx"] / c["n"] <= rx + rw * 1.25 and
-                       ry - rh * 0.25 <= c["cy"] / c["n"] <= ry + rh * 1.25 for c in clusters)
-            if seen:
-                return remembered, "face cam was hard to see, so I used its spot from your other clips of this video"
         return None, "no face cam in this part of the stream"
     best = max(steady, key=lambda c: (len(c["frames"]), -c["w"] / c["n"]))
     boxes = sorted(best["boxes"], key=lambda b: b[2])
     x, y, w, h = boxes[len(boxes) // 2]
     if w > 0.2 * W:  # the face fills the frame: this is a camera-only video, not gameplay + face cam
-        return fallback("this looks like camera-only footage (no gameplay)")
-    if remembered and len(best["frames"]) < need + 2:  # weak this time: trust the earlier, clearer find
-        rx, ry, rw, rh = remembered
-        if abs((rx + rw / 2) - (x + w / 2)) > 0.15 * W or abs((ry + rh / 2) - (y + h / 2)) > 0.15 * H:
-            return remembered, "face cam spot from your other clips of this video"
+        return None, "this looks like camera-only footage (no gameplay)"
     return remember(fit(x + w / 2, y + h * 1.05, w * 4.2)), "face cam found automatically"
 
 
