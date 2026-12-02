@@ -391,30 +391,6 @@ def jobs():
             for j in JOBS.values() if j["status"] in ("waiting", "running")]
 
 
-TIKTOK_ORIGIN = "https://www.tiktok.com"
-
-
-@app.middleware("http")
-async def tiktok_can_read_clips(request: Request, call_next):
-    """Let TikTok Studio (and only TikTok) read made clip videos, so they can be put into its upload form
-    without saving and picking each file. Nothing else here is readable by other websites."""
-    from starlette.responses import Response
-    origin = request.headers.get("origin")
-    path = request.url.path
-    allowed = origin == TIKTOK_ORIGIN and path.startswith("/media/") and "/clips/" in path and path.endswith(".mp4")
-    if allowed and request.method == "OPTIONS":
-        return Response(status_code=204, headers={
-            "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET",
-            "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Private-Network": "true",
-            "Access-Control-Max-Age": "600", "Vary": "Origin"})
-    response = await call_next(request)
-    if allowed and request.method == "GET":
-        response.headers["Access-Control-Allow-Origin"] = origin
-        response.headers["Access-Control-Allow-Private-Network"] = "true"
-        response.headers["Vary"] = "Origin"
-    return response
-
-
 @app.get("/media/{pid}/{path:path}")
 def media(pid: str, path: str):
     d = project_dir(pid).resolve()
