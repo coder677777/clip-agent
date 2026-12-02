@@ -358,19 +358,45 @@ def whisper_words(media: Path, model_size: str = "small", offset: float = 0.0, t
     if model_size not in _WHISPER_MODELS:
         log(f"Loading Whisper '{model_size}' (first time downloads the model)...")
         _WHISPER_MODELS[model_size] = _load_whisper(model_size)
-    segs, _ = _WHISPER_MODELS[model_size].transcribe(str(media), word_timestamps=True, vad_filter=True)
+    # Decode the audio with ffmpeg and hand Whisper the raw samples, in 30-minute pieces. Letting
+    # faster-whisper open the file goes through PyAV, and newer PyAV versions break it
+    # ("unexpected keyword argument 'metadata_errors'").
+    model = _WHISPER_MODELS[model_size]
+    length = media_duration(media) or 0.0
+    piece = 1800.0
     words, last_report, t0 = [], 0.0, time.time()
-    for s in segs:
-        for w in (s.words or []):
-            t = w.word.strip()
-            if t:
-                words.append({"s": w.start + offset, "e": w.end + offset, "w": t})
-        if total and s.end - last_report >= 600:
-            last_report = s.end
-            rate = s.end / max(1.0, time.time() - t0)
-            left = (total - s.end) / max(rate, 0.01)
-            log(f"Transcribed {hms(s.end)} of {hms(total)} (about {max(1, round(left / 60))} min left)...")
+    start = 0.0
+    while True:
+        audio = _audio_samples(media, start, piece)
+        if audio is None or len(audio) < 1600:  # under 0.1 s left
+            break
+        segs, _ = model.transcribe(audio, word_timestamps=True, vad_filter=True)
+        for s in segs:
+            for w in (s.words or []):
+                t = w.word.strip()
+                if t:
+                    words.append({"s": w.start + start + offset, "e": w.end + start + offset, "w": t})
+            done = start + s.end
+            if total and done - last_report >= 600:
+                last_report = done
+                rate = done / max(1.0, time.time() - t0)
+                left = (total - done) / max(rate, 0.01)
+                log(f"Transcribed {hms(done)} of {hms(total)} (about {max(1, round(left / 60))} min left)...")
+        start += piece
+        if length and start >= length:
+            break
     return words
+
+
+def _audio_samples(media: Path, start: float, dur: float):
+    """Mono 16 kHz float32 samples of one stretch of the file (what Whisper takes), or None."""
+    import numpy as np
+    cmd = [ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}",
+           "-i", str(media), "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
+    r = subprocess.run(cmd, capture_output=True, creationflags=NO_WINDOW)
+    if r.returncode != 0 or not r.stdout:
+        return None
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
 
 
 def get_transcript(source: str, lang: str = "en", allow_whisper: bool | None = None):
