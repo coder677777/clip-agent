@@ -1,5 +1,5 @@
 {
-  "version": "2.7.4",
+  "version": "2.7.6",
   "files": {
     "clip_agent.py": "324386e130d952de5508c44302639de94f16bb87d5120fe48e38543ede17e873",
     "server.py": "69a911ca8b3b32f5808ff809c8ec72c27e87b108f8fd50cfcc683dd073d5784d",
