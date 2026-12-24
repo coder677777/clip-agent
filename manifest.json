@@ -1,7 +1,7 @@
 {
-  "version": "2.8.0",
+  "version": "2.8.1",
   "files": {
-    "clip_agent.py": "d85fb0c6e8ec73024ad5ded3a5d75bfd4e056bd87d8d7141b060a004fe82c325",
+    "clip_agent.py": "08f45b4b7495310ff58e4b2b5606a42c76bda25755d5c17d4c7d60dc76541eb6",
     "server.py": "0d7fbe14cf4bc4172f7b7d5f098726eb6010e429d9f2f76210b69a2a411abbe6",
     "updater.py": "f47979706aa693d6372098c9c2b923063540cafdffe5998c0e3f7deb65e4d5c7",
     "launch.pyw": "cd79a1c7436946ad2eb3b10e94b94f4986b8e64f407afa87e96212c5b7fcfe70",

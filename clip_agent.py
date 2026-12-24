@@ -1423,6 +1423,11 @@ def render_clip(clip: dict, plan: dict, workdir: Path, words_all: list[dict] | N
                 pieces.append((seg_a, a["e"] + 0.15))
                 seg_a = b["s"] - 0.1
         pieces.append((seg_a, re_))
+        kept = sum(b - a for a, b in pieces)
+        if kept < 0.75 * (re_ - rs):
+            # Quiet gameplay stretches were being cut out (20s moments became 3-9s clips). Keep the full moment.
+            log(f"[{n}] Tighten would cut {re_ - rs:.0f}s down to {kept:.0f}s - keeping the full clip instead.")
+            pieces = [(rs, re_)]
     else:
         pieces = [(rs, re_)]
     if co:
