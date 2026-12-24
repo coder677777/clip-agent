@@ -487,6 +487,14 @@ WHAT MAKES A MOMENT CLIP-WORTHY
 - Conflict or disagreement between people. Name-drops of famous people/brands.
 - Relatable pain points people tag friends in. Funny exchanges, roasts, chaos.
 - Transcript tells: "wait", "no way", "[Laughter]", "bro", "honestly", "the truth is", interruptions.
+WHAT ACTUALLY BREAKS OUT ON TIKTOK (measured from 20+ small clipper accounts, Dec 2026)
+- Wholesome / emotional / "W" moments about a famous person (kindness, respect, fans, family, a crowd going
+  crazy) get 5-20x more shares than pure roasts or glitch clips. Prefer them when the video has them.
+- Best length is 15-30 seconds. Under ~12s gets watched once and never shared; the payoff must land by ~25s.
+- The subject must be recognisable in the first second (name them in hook_text and on screen).
+- Ranked/countdown or "LAST ONE IS CRAZY" compilations of several short beats from one video work very well:
+  when a video has 3-5 small funny beats, say so in "why" so they can be combined.
+- Ending on the peak line (hard cut) beats a fade-out, it makes people replay and comment.
 SKIP: moments needing more than ~10s of backstory, rambling, hedging, inside jokes, ads/sponsor reads,
 intros/outros, moments whose payoff is outside the clip. Mix clip types (funny, heated, emotional, useful).
 
@@ -507,8 +515,8 @@ RULES FOR EACH CLIP
 - headline: on-screen text for the REACTION SPLIT style. One clickbait storytelling sentence that names the
   streamer/person, 10-22 words, 1-3 words in ALL CAPS for emphasis, ends with 1-2 emojis (😭💔😳🤣💀).
   Example: No way THIS happened to Kai Cenat on his FINAL mission before BEATING GTA 6 before IShowSpeed did 😭💔
-- hook_text: 2-6 punchy words flashed in the first ~2.5 seconds, e.g. "WAIT FOR IT", "HE WAS SERIOUS",
-  "$2M MISTAKE". No emojis.
+- hook_text: 2-6 punchy words flashed in the first ~2.5 seconds that NAME the person and open a loop, e.g.
+  "SPEED MEETS DEAF FAN", "CORE'S LAST MISTAKE", "WAIT FOR THE END". Never generic ("WAIT FOR IT" alone). No emojis.
 - PART 1 / PART 2: when a great story needs more than ~70 seconds or has a natural cliffhanger, split it.
   Part 1 must be watchable alone but end at peak tension right BEFORE the resolution. Part 2 delivers the
   payoff and gets a part2_recap: a short line (max 10 words) that re-hooks new viewers, e.g.
@@ -529,8 +537,8 @@ SCHEMA = """Return ONLY JSON in this exact shape:
   "part2_recap": null or "...",
   "ending": "loop|hard cut|cliffhanger",
   "scores": {"hook": 0, "emotion": 0, "standalone": 0, "payoff": 0, "shareability": 0},
-  "post_caption": "one curiosity line + a question that drives comments",
-  "hashtags": ["#..."],
+  "post_caption": "ONE short statement under 12 words in a fan voice (e.g. 'Speed is genuinely such a good person'), NO question, no 'comment below'",
+  "hashtags": ["3-5 tags: the person's name, the community tag like #ishowspeedclipz, #fyp - never more than 5"],
   "why": "one sentence"
 }]}"""
 

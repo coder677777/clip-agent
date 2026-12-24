@@ -268,7 +268,7 @@ async def find(req: Request):
         raise HTTPException(400, "Paste a YouTube link or add a video file.")
     raw_n = b.get("clips", 10)
     n = 0 if str(raw_n).lower() in ("all", "0", "") else max(1, min(100, int(raw_n)))
-    length = max(10, min(180, int(b.get("length", 40))))
+    length = max(10, min(180, int(b.get("length", 25))))
     notes = b.get("notes", "")
 
     def run(job):

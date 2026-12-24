@@ -321,7 +321,7 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
   document.body.appendChild(t); setTimeout(() => t.remove(), 1900); }
 
 const S = { state: null, project: null, sel: new Set(), job: null, renderJob: null, file: null,
-  opts: { clips: store.get("clips", 10), length: store.get("length", 40) },
+  opts: { clips: store.get("clips", 10), length: store.get("length", 25) },
   make: { style: store.get("style", "meme"), facecam: store.get("facecam", "auto"),
           layout: store.get("layout", "blur"), color: store.get("color", "#FFE500"),
           whisper: store.get("whisper", true), tighten: store.get("tighten", true) } };
@@ -418,7 +418,7 @@ function bindFinder() {
   const clampN = (v, lo, hi, d) => { v = Math.round(+v); return Number.isFinite(v) && v > 0 ? Math.min(hi, Math.max(lo, v)) : d; };
   $("#nClips").onchange = e => { S.opts.clips = clampN(e.target.value, 1, 100, 10); store.set("clips", S.opts.clips); store.set("clipsN", S.opts.clips); e.target.value = S.opts.clips; };
   $("#allClips").onchange = e => { S.opts.clips = e.target.checked ? "all" : store.get("clipsN", 10); store.set("clips", S.opts.clips); rerenderFinder(); };
-  $("#nLen").onchange = e => { S.opts.length = clampN(e.target.value, 10, 180, 40); store.set("length", S.opts.length); rerenderFinder(); };
+  $("#nLen").onchange = e => { S.opts.length = clampN(e.target.value, 10, 180, 25); store.set("length", S.opts.length); rerenderFinder(); };
   f.querySelectorAll("[data-length]").forEach(b => b.onclick = () => { S.opts.length = +b.dataset.length; store.set("length", S.opts.length); rerenderFinder(); });
   $("#findBtn").onclick = startFind;
   $("#link")?.addEventListener("keydown", e => { if (e.key === "Enter") startFind(); });
